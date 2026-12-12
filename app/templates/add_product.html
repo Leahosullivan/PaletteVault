@@ -14,6 +14,13 @@
   <div class="form-card wide">
     <h1>Add a Product</h1>
 
+    {% if wishlist_item %}
+      <div class="lookup-note">
+        From your wishlist: <strong>{{ wishlist_item.brand }} {{ wishlist_item.product_name }}</strong>.
+        Add the date you opened it and the PAO, and it will move from your wishlist into your vault.
+      </div>
+    {% endif %}
+
     {% if lookup %}
       <div class="lookup-note">
         Barcode found: <strong>{{ lookup.brand }} {{ lookup.product_name }}</strong>.

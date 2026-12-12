@@ -27,6 +27,7 @@
       <a href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}class="active"{% endif %}>Home</a>
       <a href="{{ url_for('add') }}" {% if request.endpoint == 'add' %}class="active"{% endif %}>Add Product</a>
       <a href="{{ url_for('usage') }}" {% if request.endpoint in ('usage', 'log_product_usage') %}class="active"{% endif %}>Usage Log</a>
+      <a href="{{ url_for('wishlist') }}" {% if request.endpoint == 'wishlist' %}class="active"{% endif %}>Wishlist</a>
       {% endif %}
       <a href="{{ url_for('about') }}" {% if request.endpoint == 'about' %}class="active"{% endif %}>About Us</a>
       {% if current_user.is_authenticated %}

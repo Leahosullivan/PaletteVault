@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% macro field(f) %}
+  <p>
+    {{ f.label }}<br>
+    {{ f(**kwargs) }}
+    {% for error in f.errors %}
+    <br><span class="form-error">[{{ error }}]</span>
+    {% endfor %}
+  </p>
+{% endmacro %}
+
+{% block content %}
+  <div class="page-header">
+    <h2>My Wishlist</h2>
+    <p>Keep track of the makeup you want to buy. If it is already in your vault you will see a warning, so you do not buy it twice.</p>
+  </div>
+
+  <div class="split-layout">
+    <!-- Add a new wishlist item -->
+    <div class="form-card">
+      <h2>Add to Wishlist</h2>
+      <form action="" method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {{ field(form.brand, placeholder='e.g. Rare Beauty') }}
+        {{ field(form.product_name, placeholder='e.g. Soft Pinch Liquid Blush') }}
+        {{ field(form.shade, placeholder='e.g. Joy') }}
+        {{ field(form.category) }}
+        <p>{{ form.submit(class_="btn") }}</p>
+      </form>
+    </div>
+
+    <!-- The user's wishlist -->
+    <div>
+      <div class="section-header">
+        <h3>Wanted Items</h3>
+        <span class="help-text">{{ items|length }} item{{ '' if items|length == 1 else 's' }}</span>
+      </div>
+
+      {% for item in items %}
+      <div class="card wishlist-card">
+        {% if item.already_owned %}
+          <span class="badge-expiring">Already in vault</span>
+        {% else %}
+          <span class="badge-fresh">Wanted</span>
+        {% endif %}
+        <span class="brand-tag">{{ item.brand }}</span>
+        <h4 class="product-title">{{ item.product_name }}</h4>
+        <p class="product-meta">Shade: {{ item.shade or '-' }} | Category: {{ item.category }}</p>
+        <p class="expiry-line">Added {{ item.added_date.strftime('%d %b %Y') }}</p>
+        <div class="card-actions wishlist-actions">
+          <form action="{{ url_for('delete_wishlist', wishlist_id=item.wishlist_id) }}" method="post">
+            {{ delete_form.hidden_tag() }}
+            {{ delete_form.submit(class_="btn-outline btn-small") }}
+          </form>
+          <a href="{{ url_for('add', wishlist_id=item.wishlist_id) }}" class="btn btn-small">I Bought It</a>
+        </div>
+      </div>
+      {% else %}
+      <p class="empty-state">Your wishlist is empty. Add something you have your eye on.</p>
+      {% endfor %}
+    </div>
+  </div>
+{% endblock %}
