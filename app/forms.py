@@ -8,6 +8,9 @@ from wtforms import (StringField, PasswordField, BooleanField, SubmitField,
 from wtforms.validators import (DataRequired, EqualTo, InputRequired, Length,
                                 NumberRange, Optional, Regexp, ValidationError)
 
+# import the user lookups used to stop duplicate accounts
+from app.auth import get_user_by_username, email_exists
+
 # product categories (must match the CHECK constraint in database/create_tables.sql)
 CATEGORIES = [('Face', 'Face'), ('Eyes', 'Eyes'), ('Lips', 'Lips'),
               ('Cheeks', 'Cheeks'), ('Brows', 'Brows')]
@@ -23,12 +26,27 @@ class LoginForm(FlaskForm):
 
 # create a class for the web elements needed for a Register Form
 class RegistrationForm(FlaskForm):
-    username = StringField('Username', validators=[DataRequired()])
-    email = StringField('Email', validators=[DataRequired()])
-    password = PasswordField('Password', validators=[DataRequired()])
+    username = StringField('Username', validators=[
+        DataRequired(), Length(min=3, max=50),
+        Regexp(r'^[A-Za-z0-9_.]+$',
+               message='Username can only use letters, numbers, dots and underscores.')])
+    email = StringField('Email', validators=[
+        DataRequired(), Length(max=120),
+        Regexp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', message='Please enter a valid email address.')])
+    password = PasswordField('Password', validators=[
+        DataRequired(), Length(min=8, message='Password must be at least 8 characters.')])
     password2 = PasswordField('Repeat Password',
                               validators=[DataRequired(), EqualTo('password')])
     submit = SubmitField('Register')
+
+    # extra checks: the username and email must not already be in the users table
+    def validate_username(self, field):
+        if get_user_by_username(field.data):
+            raise ValidationError('That username is already taken.')
+
+    def validate_email(self, field):
+        if email_exists(field.data):
+            raise ValidationError('An account with that email already exists.')
 
 
 # create a class for the web elements needed to add a product to the vault

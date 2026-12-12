@@ -486,3 +486,10 @@ a.btn {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Feature 3: signed-in user name in the navigation bar ---------- */
+.nav-user {
+  color: #777777;
+  font-size: 0.85rem;
+  font-weight: 600;
+}

@@ -1,5 +1,9 @@
 # import the Flask functions used by the routes
 from flask import render_template, redirect, url_for, request, flash, abort
+# import the Flask-Login functions used to sign users in and out and protect pages
+from flask_login import current_user, login_user, logout_user, login_required
+# import urlsplit to check the 'next' page is inside PaletteVault
+from urllib.parse import urlsplit
 # import app variable from app package
 from app import app
 # import the form classes from our forms.py file
@@ -8,15 +12,19 @@ from app.forms import LoginForm, RegistrationForm, ProductForm, UsageForm
 from app.products import get_vault, find_by_barcode, add_product
 # import the usage logging database functions
 from app.usage import get_products_with_usage, get_product, get_usage_history, log_usage
+# import the user account functions
+from app.auth import get_user_by_username, create_user
 
 
 # create an association for the URL /
 @app.route('/')
 # create an association for the URL /index
 @app.route('/index')
+# only signed-in users can see their vault
+@login_required
 # create the index page to display the vault collection from the database
 def index():
-    products = get_vault(app.config['DEMO_USER_ID'])
+    products = get_vault(current_user.id)
 
     # dashboard figures calculated from the database rows
     expiring = [p for p in products if p['status'] != 'Fresh']
@@ -28,6 +36,7 @@ def index():
 
 # create an association for the URL /products/add
 @app.route('/products/add', methods=['GET', 'POST'])
+@login_required
 # Use Case 1: scan or type a barcode, look it up, then save the product
 def add():
     form = ProductForm()
@@ -50,7 +59,7 @@ def add():
                   'info')
 
     if form.validate_on_submit():
-        add_product(app.config['DEMO_USER_ID'], {
+        add_product(current_user.id, {
             'barcode': form.barcode.data,
             'brand': form.brand.data.strip(),
             'product_name': form.product_name.data.strip(),
@@ -68,17 +77,19 @@ def add():
 
 # create an association for the URL /usage
 @app.route('/usage')
+@login_required
 # list the user's products so one can be picked for logging
 def usage():
-    products = get_products_with_usage(app.config['DEMO_USER_ID'])
+    products = get_products_with_usage(current_user.id)
     return render_template('usage.html', title='Usage Log', products=products)
 
 
 # create an association for the URL /usage/<product_id>
 @app.route('/usage/<int:product_id>', methods=['GET', 'POST'])
+@login_required
 # Use Case 3: log new pan progress for one product and show its history
 def log_product_usage(product_id):
-    product = get_product(product_id, app.config['DEMO_USER_ID'])
+    product = get_product(product_id, current_user.id)
     if product is None:
         abort(404)
 
@@ -108,24 +119,54 @@ def about():
 
 # create an association for the URL /login (GET to show the form, POST to submit it)
 @app.route('/login', methods=['GET', 'POST'])
-# create the login page to display web form for user
+# Feature 3: sign in with a username and password checked against the hashed password
 def login():
+    # a user who is already signed in does not need the login page
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+
     # create an instance of a LoginForm obj and store in a variable called form
     form = LoginForm()
 
     if form.validate_on_submit():
-        return redirect(url_for('index'))
+        user = get_user_by_username(form.username.data.strip())
+        if user is None or not user.check_password(form.password.data):
+            flash('Invalid username or password.', 'error')
+            return redirect(url_for('login'))
+
+        login_user(user, remember=form.remember_me.data)
+        flash(f'Welcome back, {user.username}!', 'success')
+
+        # go back to the page the user was trying to open (only if it is inside this site)
+        next_page = request.args.get('next')
+        if not next_page or urlsplit(next_page).netloc != '':
+            next_page = url_for('index')
+        return redirect(next_page)
 
     return render_template('login.html', title='Sign In', form=form)
 
 
+# create an association for the URL /logout
+@app.route('/logout')
+# sign the user out and return to the login page
+def logout():
+    logout_user()
+    flash('You have been signed out.', 'info')
+    return redirect(url_for('login'))
+
+
 # create an association for the URL /register
 @app.route('/register', methods=['GET', 'POST'])
-# create the register page to display web form for new user
+# Feature 3: create a new account (the password is hashed before it is saved)
 def register():
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+
     form = RegistrationForm()
 
     if form.validate_on_submit():
+        create_user(form.username.data.strip(), form.email.data.strip(), form.password.data)
+        flash('Your account has been created - please sign in.', 'success')
         return redirect(url_for('login'))
 
     return render_template('register.html', title='Register', form=form)
