@@ -1,10 +1,10 @@
 # PaletteVault - Technical Specification & Dependency Versions
-# Versions researched 20 Oct 2026 (updated for Submission 3)
+# Versions researched 20 Oct 2026 (updated for the Final Project, Dec 2026)
 
 application:
   name: PaletteVault
-  version: "1.0.0"
-  environment: development
+  version: "2.0.0"
+  environment: production (Docker / Render), development (local)
   entry_point: palettevault.py
   local_url: http://127.0.0.1:5000
 
@@ -21,9 +21,7 @@ database:
   driver:
     name: psycopg2-binary
     version: "2.9.12"
-  orm:
-    name: SQLAlchemy
-    version: "2.0.51"
+  orm: none (parameterised SQL with psycopg2; SQLAlchemy removed as it was unused)
   tables:
     - users
     - products
@@ -64,9 +62,6 @@ backend:
     - name: WTForms
       version: "3.2.2"
       purpose: Form fields and validators
-    - name: SQLAlchemy
-      version: "2.0.51"
-      purpose: ORM
     - name: psycopg2-binary
       version: "2.9.12"
       purpose: PostgreSQL driver
@@ -100,14 +95,29 @@ quality_and_testing:
     version: "7.3.0"
     purpose: Code linting
 
+features:
+  - name: Add Product with barcode lookup and PAO expiry warnings
+    branch: feature/add-product
+  - name: Usage Log (pan progress history)
+    branch: feature/usage-log
+  - name: User login, logout and register (hashed passwords)
+    branch: feature/auth
+  - name: Wishlist (add, remove, duplicate warning, move to vault)
+    branch: feature/wishlist
+
 containerisation_and_devops:
   - name: Docker Engine
     version: "29.7.2"
     purpose: Containers
+    file: Dockerfile (python:3.14-slim, gunicorn, non-root user, health check)
+  - name: Docker Compose
+    file: docker-compose.yml
+    purpose: Runs the production image with a PostgreSQL 18 container
   - name: GitHub Actions
     version: hosted service
     config_format: YAML
-    purpose: CI/CD pipeline
+    file: .github/workflows/main.yml
+    purpose: CI/CD pipeline (flake8, database scripts, pytest, Docker build and smoke test)
   - name: PostgreSQL service container
     version: "18"
     purpose: Database for CI tests

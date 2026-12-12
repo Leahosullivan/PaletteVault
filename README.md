@@ -13,13 +13,16 @@ deployment to Render.
 
 ## Branches
 
-| Branch | What it contains |
-|--------|------------------|
-| `main` | Initial website (Home and About Us pages, no database functionality), plus the database scripts and seed data |
-| `feature/add-product` | **Functionality 1:** Home page reads the vault from the database, barcode lookup, Add Product form, and live PAO expiry warnings (Fresh / Days Left / Expired) |
-| `feature/usage-log` | **Functionality 2:** Usage Log page, log new pan progress for a product, and view its dated usage history |
+Each feature was built on its own side branch, tested, then merged into `main` with
+`git merge --no-ff` so the merge history is kept.
 
-The feature branches are kept separate and are **not merged** into `main`.
+| Branch | What it contains | Merged into `main` |
+|--------|------------------|--------------------|
+| `main` | Basic website (Home and About Us pages), database scripts and seed data, plus every merged feature | - |
+| `feature/add-product` | **Feature 1:** vault read from the database, barcode lookup, Add Product form, PAO expiry warnings (Fresh / Days Left / Expired) | Yes |
+| `feature/usage-log` | **Feature 2:** Usage Log page, log new pan progress for a product and view its dated history | Yes |
+| `feature/auth` | **Feature 3:** Register, Sign In and Logout with Flask-Login; passwords stored as hashes; vault pages need a signed-in user | Yes |
+| `feature/wishlist` | **Feature 4:** Wishlist - add and remove items, "Already in vault" warning, "I Bought It" moves an item into the vault | Yes |
 
 ## Database
 
@@ -63,25 +66,24 @@ The full schema is in `database/create_tables.sql` and the seed data is in `data
 4. Run the app:
 
    ```cmd
-   set FLASK_APP=palettevault.py
-   flask run
+   flask --app palettevault run
    ```
 
-   Open http://127.0.0.1:5000. If `flask run` gives an error, use `python -m flask run`.
-
-To switch to a feature branch: `git checkout feature/add-product` (or `feature/usage-log`),
-then run `flask run` again.
+   Open http://127.0.0.1:5000 and sign in with the demo account
+   **leah_osullivan / PaletteVault1!** (or register a new account).
 
 ## Pages
 
-| URL | Page | Branch |
-|-----|------|--------|
-| `/` | Home - vault dashboard and barcode scanner | all |
-| `/about` | About Us | all |
-| `/login`, `/register` | Sign In and Register forms | all |
-| `/products/add` | Add Product (with `?barcode=` lookup) | `feature/add-product` |
-| `/usage` | Usage Log - choose a product | `feature/usage-log` |
-| `/usage/<id>` | Log usage and view history | `feature/usage-log` |
+| URL | Page | Sign in needed | Feature |
+|-----|------|----------------|---------|
+| `/about` | About Us (basic page) | No | Basic website |
+| `/`, `/index` | Home - vault dashboard and barcode scanner | Yes | 1 |
+| `/products/add` | Add Product (`?barcode=` lookup, `?wishlist_id=` from the wishlist) | Yes | 1, 4 |
+| `/usage` | Usage Log - choose a product | Yes | 2 |
+| `/usage/<id>` | Log usage and view history | Yes | 2 |
+| `/login`, `/logout`, `/register` | Sign In, Logout and Register | No | 3 |
+| `/wishlist` | Wishlist - view and add items | Yes | 4 |
+| `/wishlist/<id>/delete` | Remove a wishlist item (POST only) | Yes | 4 |
 
 ## Project structure
 
@@ -93,10 +95,11 @@ PaletteVault/
 │   ├── routes.py                # page routes
 │   ├── forms.py                 # Flask-WTF forms
 │   ├── pao.py                   # PAO expiry date and status calculations
-│   ├── db.py                    # database connection helpers (feature branches)
-│   ├── products.py              # product queries (feature/add-product)
-│   ├── usage.py                 # usage log queries (feature/usage-log)
-│   ├── auth.py, wishlist.py     # placeholders for later milestones
+│   ├── db.py                    # database connection helpers (one connection per request)
+│   ├── products.py              # Feature 1: product queries
+│   ├── usage.py                 # Feature 2: usage log queries
+│   ├── auth.py                  # Feature 3: User class, register and login queries
+│   ├── wishlist.py              # Feature 4: wishlist queries
 │   ├── static/css/style.css
 │   ├── static/js/main.js
 │   └── templates/
@@ -107,15 +110,16 @@ PaletteVault/
 ├── populate_db.py               # loads the CSV data into the tables
 ├── config.py                    # settings (read from environment variables)
 ├── palettevault.py              # entry point
-├── Dockerfile
+├── Dockerfile                   # production image (gunicorn, non-root user, health check)
+├── docker-compose.yml           # production image + PostgreSQL together
 ├── requirements.txt
 └── tech_spec.yaml
 ```
 
 ## Tests and linting
 
-The tests on the feature branches use the database, so run `initialise_db.py` and
-`populate_db.py` first.
+Most tests use the database, so run `initialise_db.py` and `populate_db.py` first.
+There are 49 tests: one or more for every route method of each feature, plus the PAO maths.
 
 ```cmd
 pytest -v
@@ -123,16 +127,25 @@ flake8 .
 ```
 
 GitHub Actions runs the same steps on every push, using a PostgreSQL service container.
+If the tests pass, a second job builds the Docker image, starts it and checks it responds.
 
-## Docker
+## Docker (production)
+
+The image runs the app with gunicorn as a non-root user. Easiest way to run it with a database:
+
+```cmd
+docker compose up --build
+```
+
+Then open http://localhost:5000. To run only the image against your own PostgreSQL server:
 
 ```cmd
 docker build -t palettevault .
-docker run -p 5000:5000 -e DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:5432/palettevault palettevault
+docker run -p 5000:5000 -e SECRET_KEY=your-secret -e DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:5432/palettevault palettevault
 ```
 
-## Still to build
+## Future improvements
 
-- Real sign-in with Flask-Login (the vault currently shows demo user 1)
-- Wishlist page
 - Camera barcode scanning and lookup from an external product database
+- Email password reset
+- Deployment to Render from the pipeline
