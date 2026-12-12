@@ -4,7 +4,7 @@ from datetime import date
 # import web elements from WTF
 from flask_wtf import FlaskForm
 from wtforms import (StringField, PasswordField, BooleanField, SubmitField,
-                     SelectField, DateField, IntegerField)
+                     SelectField, DateField, IntegerField, TextAreaField)
 from wtforms.validators import (DataRequired, EqualTo, InputRequired, Length,
                                 NumberRange, Optional, Regexp, ValidationError)
 
@@ -50,3 +50,13 @@ class ProductForm(FlaskForm):
     def validate_opened_date(self, field):
         if field.data and field.data > date.today():
             raise ValidationError('Opened date cannot be in the future.')
+
+
+# create a class for the web elements needed to log usage of a product
+class UsageForm(FlaskForm):
+    # InputRequired (not DataRequired) so that 0 is accepted as a valid value
+    pan_progress = IntegerField('New Pan Progress (%)', validators=[
+        InputRequired(message='Please enter a number between 0 and 100.'),
+        NumberRange(min=0, max=100, message='Pan progress must be between 0 and 100.')])
+    notes = TextAreaField('Notes (optional)', validators=[Optional(), Length(max=255)])
+    submit = SubmitField('Save Usage')
