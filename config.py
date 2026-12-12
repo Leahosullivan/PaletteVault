@@ -17,6 +17,3 @@ class Config:
     # full connection string used by the app (Render supplies DATABASE_URL)
     DATABASE_URL = os.environ.get('DATABASE_URL') or \
         f'postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}'
-
-    # until Flask-Login is added, the vault pages show this user's products
-    DEMO_USER_ID = int(os.environ.get('DEMO_USER_ID') or 1)

@@ -20,13 +20,21 @@
 
   <!-- Navigation Bar -->
   <nav class="navbar">
-    <a href="{{ url_for('index') }}" class="brand-title">PaletteVault</a>
+    <a href="{{ url_for('index') if current_user.is_authenticated else url_for('about') }}" class="brand-title">PaletteVault</a>
     <div class="nav-links">
+      <!-- vault pages are only shown to signed-in users -->
+      {% if current_user.is_authenticated %}
       <a href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}class="active"{% endif %}>Home</a>
       <a href="{{ url_for('add') }}" {% if request.endpoint == 'add' %}class="active"{% endif %}>Add Product</a>
       <a href="{{ url_for('usage') }}" {% if request.endpoint in ('usage', 'log_product_usage') %}class="active"{% endif %}>Usage Log</a>
+      {% endif %}
       <a href="{{ url_for('about') }}" {% if request.endpoint == 'about' %}class="active"{% endif %}>About Us</a>
+      {% if current_user.is_authenticated %}
+      <span class="nav-user">Hi, {{ current_user.username }}</span>
+      <a href="{{ url_for('logout') }}" class="nav-button">Logout</a>
+      {% else %}
       <a href="{{ url_for('login') }}" class="nav-button">Login</a>
+      {% endif %}
     </div>
   </nav>
 
