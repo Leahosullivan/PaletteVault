@@ -1,3 +1,6 @@
+# PaletteVault CI/CD pipeline
+# Job 1 (test):   lint, build the database from scratch, run every pytest test
+# Job 2 (docker): only if the tests pass - build the production image and check it starts
 name: PaletteVault CI
 
 on:
@@ -35,10 +38,10 @@ jobs:
 
     steps:
       - name: Check out code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.14"
 
@@ -65,7 +68,26 @@ jobs:
 
     steps:
       - name: Check out code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Build Docker image
         run: docker build -t palettevault .
+
+      - name: Start the container
+        run: docker run -d --name palettevault -p 5000:5000 -e SECRET_KEY=ci-test-key palettevault
+
+      - name: Check the app responds inside the container
+        run: |
+          for i in $(seq 1 10); do
+            if curl --silent --fail http://localhost:5000/about > /dev/null; then
+              echo "PaletteVault container is up"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs palettevault
+          exit 1
+
+      - name: Stop the container
+        if: always()
+        run: docker rm -f palettevault

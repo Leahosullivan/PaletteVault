@@ -1,0 +1,38 @@
+# PaletteVault - run the production image and a PostgreSQL database together
+# Usage:  docker compose up --build    then open http://localhost:5000
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: palettevault
+      SECRET_KEY: change-me-in-production
+    ports:
+      - "5000:5000"
+    # create and fill the database the first time, then start gunicorn
+    command: >
+      sh -c "python initialise_db.py && python populate_db.py &&
+             gunicorn --bind 0.0.0.0:5000 --workers 3 --access-logfile - palettevault:app"
+
+volumes:
+  pgdata:

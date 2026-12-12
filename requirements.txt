@@ -10,12 +10,11 @@ Werkzeug==3.1.5
 Flask-WTF==1.2.2
 WTForms==3.2.2
 
-# Authentication (sessions - planned)
+# Authentication (login sessions)
 Flask-Login==0.6.3
 
-# Database
+# Database (PostgreSQL driver - queries are written in SQL, so no ORM is needed)
 psycopg2-binary==2.9.12
-SQLAlchemy==2.0.51
 
 # Production server (Docker / Render)
 gunicorn==23.0.0
