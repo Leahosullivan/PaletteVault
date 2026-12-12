@@ -78,3 +78,18 @@ class UsageForm(FlaskForm):
         NumberRange(min=0, max=100, message='Pan progress must be between 0 and 100.')])
     notes = TextAreaField('Notes (optional)', validators=[Optional(), Length(max=255)])
     submit = SubmitField('Save Usage')
+
+
+# create a class for the web elements needed to add an item to the wishlist
+class WishlistForm(FlaskForm):
+    brand = StringField('Brand', validators=[DataRequired(), Length(max=60)])
+    product_name = StringField('Product Name', validators=[DataRequired(), Length(max=100)])
+    shade = StringField('Shade', validators=[Optional(), Length(max=50)])
+    category = SelectField('Category', choices=CATEGORIES, validators=[DataRequired()])
+    submit = SubmitField('Add to Wishlist')
+
+
+# create a form with only a button, used for actions such as Remove so that
+# the request is protected by the CSRF token
+class EmptyForm(FlaskForm):
+    submit = SubmitField('Remove')

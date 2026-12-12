@@ -7,13 +7,17 @@ from urllib.parse import urlsplit
 # import app variable from app package
 from app import app
 # import the form classes from our forms.py file
-from app.forms import LoginForm, RegistrationForm, ProductForm, UsageForm
+from app.forms import (LoginForm, RegistrationForm, ProductForm, UsageForm, WishlistForm,
+                       EmptyForm)
 # import the product database functions
 from app.products import get_vault, find_by_barcode, add_product
 # import the usage logging database functions
 from app.usage import get_products_with_usage, get_product, get_usage_history, log_usage
 # import the user account functions
 from app.auth import get_user_by_username, create_user
+# import the wishlist database functions
+from app.wishlist import (get_wishlist, get_wishlist_item, add_wishlist_item,
+                          delete_wishlist_item)
 
 
 # create an association for the URL /
@@ -42,6 +46,17 @@ def add():
     form = ProductForm()
     lookup = None
 
+    # GET /products/add?wishlist_id=... comes from the "I Bought It" button on the Wishlist
+    wishlist_item = None
+    wishlist_id = request.args.get('wishlist_id', type=int)
+    if wishlist_id:
+        wishlist_item = get_wishlist_item(wishlist_id, current_user.id)
+        if wishlist_item and request.method == 'GET':
+            form.brand.data = wishlist_item['brand']
+            form.product_name.data = wishlist_item['product_name']
+            form.shade.data = wishlist_item['shade']
+            form.category.data = wishlist_item['category']
+
     # GET /products/add?barcode=... comes from the scan bar on the Home page
     barcode = request.args.get('barcode', '').strip()
     if request.method == 'GET' and barcode:
@@ -69,10 +84,14 @@ def add():
             'pao_months': form.pao_months.data,
             'pan_progress': form.pan_progress.data,
         })
+        # a bought wishlist item moves into the vault, so remove it from the wishlist
+        if wishlist_item:
+            delete_wishlist_item(wishlist_item['wishlist_id'], current_user.id)
         flash(f'{form.product_name.data} was added to your vault.', 'success')
         return redirect(url_for('index'))
 
-    return render_template('add_product.html', title='Add Product', form=form, lookup=lookup)
+    return render_template('add_product.html', title='Add Product', form=form, lookup=lookup,
+                           wishlist_item=wishlist_item)
 
 
 # create an association for the URL /usage
@@ -108,6 +127,46 @@ def log_product_usage(product_id):
     history = get_usage_history(product_id)
     return render_template('log_usage.html', title='Log Usage', product=product,
                            form=form, history=history)
+
+
+# create an association for the URL /wishlist (GET to show the list, POST to add an item)
+@app.route('/wishlist', methods=['GET', 'POST'])
+@login_required
+# Feature 4: show the user's wishlist and add new items to it
+def wishlist():
+    form = WishlistForm()
+
+    if form.validate_on_submit():
+        add_wishlist_item(current_user.id, {
+            'brand': form.brand.data.strip(),
+            'product_name': form.product_name.data.strip(),
+            'shade': form.shade.data.strip() if form.shade.data else '',
+            'category': form.category.data,
+        })
+        flash(f'{form.product_name.data} was added to your wishlist.', 'success')
+        return redirect(url_for('wishlist'))
+
+    items = get_wishlist(current_user.id)
+    # one empty form supplies the CSRF token for every Remove button
+    return render_template('wishlist.html', title='Wishlist', form=form, items=items,
+                           delete_form=EmptyForm())
+
+
+# create an association for the URL /wishlist/<wishlist_id>/delete (POST only, so a link
+# cannot delete an item by accident)
+@app.route('/wishlist/<int:wishlist_id>/delete', methods=['POST'])
+@login_required
+# Feature 4: remove an item from the wishlist
+def delete_wishlist(wishlist_id):
+    item = get_wishlist_item(wishlist_id, current_user.id)
+    if item is None:
+        abort(404)
+
+    form = EmptyForm()
+    if form.validate_on_submit():
+        delete_wishlist_item(wishlist_id, current_user.id)
+        flash(f"{item['product_name']} was removed from your wishlist.", 'info')
+    return redirect(url_for('wishlist'))
 
 
 # create an association for the URL /about

@@ -489,7 +489,31 @@ a.btn {
 
 /* ---------- Feature 3: signed-in user name in the navigation bar ---------- */
 .nav-user {
+  margin-left: 0.6rem;
+  padding-left: 1rem;
+  border-left: 1px solid #ffd1e8;
   color: #777777;
   font-size: 0.85rem;
   font-weight: 600;
+}
+
+/* ---------- Feature 4: wishlist ---------- */
+.wishlist-card {
+  margin-bottom: 1rem;
+}
+
+.wishlist-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.wishlist-actions form {
+  margin: 0;
+}
+
+.wishlist-actions .btn-outline {
+  cursor: pointer;
+  font-family: inherit;
 }
